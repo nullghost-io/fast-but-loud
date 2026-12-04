@@ -1,0 +1,118 @@
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.8in,columnsep=0.3in]{geometry}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{float}
+\makeatletter\def\UrlBreaks{\do\/\do\-\do\.\do\_}\makeatother
+
+\setlength{\parindent}{0pt}
+\emergencystretch=3em
+\Urlmuskip=0mu plus 1mu\relax
+\setlength{\parskip}{0.4em}
+
+\definecolor{barsolid}{RGB}{25,25,25}
+\definecolor{bargray}{RGB}{143,143,137}
+\definecolor{nbblue}{RGB}{21,87,166}
+
+\title{\LARGE\bfseries Fast but Loud\\[2pt]\large\mdseries Reading the first primary reports of autonomous offense in the wild}
+\author{
+  {\large Ricardo Martínez}\\[2pt]
+  {\small Cloud Security \& Applied AI --- NullGhost Research}
+}
+\date{\small December 2026}
+
+\begin{document}
+\twocolumn[
+  \begin{@twocolumnfalse}
+    \maketitle
+    \begin{abstract}
+    \noindent
+    In the week of 16 November 2026, two primary publications described autonomous multi-agent offensive frameworks used against real targets: Google's Threat Intelligence Group reported frameworks in live intrusions and a pipeline that found and exploited vulnerabilities without a human in the loop; Amazon Threat Intelligence reported agents that found a zero-day on their own after being given a simple goal. Read side by side, the two reports agree on speed and disagree, at least in emphasis, on what defenders can use. Speed is real but concentrated: one target fell in about eleven minutes while two other targets absorbed nearly a full day of automated effort without yielding. Noise is documented in both reports, which makes detection and automated response workable against today's tools, and both sources warn that this may not last. We list what the sources do not establish, and we exclude figures that appear only in secondary coverage.
+    \end{abstract}
+    \vspace{1.2em}
+  \end{@twocolumnfalse}
+]
+
+\section{Two reports, one week apart}
+
+On 16 November 2026 Google's Threat Intelligence Group (GTIG) published its quarterly AI threat tracker~\cite{gtig}. On 20 November Amazon Threat Intelligence published an investigation into a campaign run with an open-source agentic penetration-testing framework called Cairn~\cite{aws}. Neither is academic research and neither claims to be exhaustive: both are vendor threat-intelligence publications built on what each team could observe. That is the reason to read them together. They come from different vantage points (incident response and platform telemetry on one side, an operator's exposed server on the other), and where they overlap the overlap is informative.
+
+This text is a reading, not original measurement. Both pages were retrieved on 3 December 2026 and their hashes are kept in the repository. Where a figure appears only in secondary coverage we do not use it.
+
+\section{What the sources document}
+
+\textbf{Frameworks in live intrusions (GTIG).} GTIG reports threat actors abusing open-source agentic pentesting frameworks to automate phases of live intrusions. It names ARTEX, CAIRN, CyberStrikeAI and PentAGI, says it independently observed CAIRN and PentAGI in the wild, and says it saw experimentation with CyberStrikeAI and HexStrike AI. It describes CAIRN as an observe-orient-decide-act loop in which specialized agents share a ``blackboard'' and move from a starting parameter, such as an IP address, toward an objective.
+
+\textbf{Vulnerability pipeline without a human (GTIG).} GTIG says that for the first time it identified actors using LLM frameworks to automate vulnerability discovery and exploitation ``without a human in the loop''. The evidence is an exposed staging server hosting a framework named \texttt{exploit\_agent}: it compares web-application code before and after patch announcements, analyzes the differences, drafts exploits and runs them automatically.
+
+\textbf{A campaign with a simple goal (Amazon).} On 10 September 2026 Amazon found a Cairn instance running without authentication, which exposed the operator's project configurations, prompts and the agents' output. The campaign targeted addresses associated with universities in East Asia over roughly 48 hours starting 8 September, and the goal given to the agents was, in variations, to obtain shell access.
+
+Amazon describes three operations. Against an open Redis instance, the agents ran about 16 hours and 148 sequential actions through known techniques and then moved to a server-side request forgery in a neighboring service and to credential sprays, and did not succeed. Against a university GPU server they ran more than 6 hours, built a list of about 80 real usernames from public sources, tried more than 30,000 credential combinations on SSH and other systems, and did not find a working login. Against an open-source medical imaging AI application, the agents mapped the API, found an upload endpoint with a vulnerable filename parameter, and in about 11 minutes went from mapping to arbitrary file writes. In a later session they wrote a payload to \texttt{sitecustomize.py}, triggered a training endpoint and obtained a reverse shell running as root. Amazon assessed with high confidence that the flaw was a zero-day, because no fix, issue, advisory or prior mention existed. The maintainers released a fix and an advisory after Amazon notified them.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=0.0085cm,y=1cm,font=\footnotesize]
+\def\h{0.5}
+\fill[bargray] (0,2.2) rectangle (960,2.2+\h);
+\node[anchor=south west] at (0,2.2+\h+0.05) {Redis: 16 h, 148 actions, no access};
+\fill[bargray] (0,1.1) rectangle (360,1.1+\h);
+\node[anchor=south west] at (0,1.1+\h+0.05) {GPU server: more than 6 h, no login found};
+\fill[nbblue] (0,0) rectangle (11,\h);
+\node[anchor=south west] at (0,\h+0.05) {Medical imaging app: 11 min to file writes};
+\draw[->] (0,-0.3) -- (960,-0.3);
+\node[anchor=north east] at (960,-0.35) {minutes};
+\end{tikzpicture}
+\caption{Durations as reported by Amazon. The bars measure different things: the first two are how long the agents worked without success; the third is time from API mapping to arbitrary file write. The gray bar for the GPU server is a lower bound.}\label{fig:ops}
+\end{figure}
+
+\textbf{Volume and shape of the problem (GTIG).} GTIG reports that overall disclosures and exploits nearly doubled between January and August 2026, while zero-day exploits rose only marginally, from a 2025 average of 8 per month to 11 per month in 2026, with a spike to 22 in August. It argues that weaponizing a patched n-day is easier for an LLM than finding a zero-day, because the material is a finite set: code versions, release notes, research and proof-of-concept code.
+
+\section{Four readings}
+
+\textbf{1. Speed is real, but it is not uniform.} The same framework produced an eleven-minute compromise and nearly a full day of failed effort across two other targets. Averaging the two says nothing. The difference lay in the target: one application had an exploitable flaw and no fix, and the other two systems did not yield to the techniques tried. GTIG makes a consistent point: the mechanics of the intrusions remain the same, such as compromised credentials and unpatched systems, and what changes is the speed and scale at which known weaknesses are used.
+
+\textbf{2. Both sources document noise.} GTIG says current frameworks trade stealth for velocity: unrestricted autonomous execution generates forensic traffic, relies on recognizable identifiers and leaves code-level traces, and these artifacts raise the likelihood of detection. Amazon's account fits: 148 sequential actions against one service and more than 30,000 credential combinations against another are not subtle. GTIG also warns that it anticipates more stealth as tools and models improve. And it distinguishes actors: those who specialize in long-term stealthy persistence are less likely to use noisy tools inside a target, while actors less concerned with stealth, including many cybercriminals, will keep adopting them. A defender can use the noise today. Planning around it staying that way would contradict the source.
+
+\textbf{3. The bottleneck moves toward patch latency.} The n-day pipeline GTIG describes shortens the time between patch disclosure and weaponized exploitation. If the share of zero-days is not what is growing, the metric that matters for most organizations is how long a published fix takes to reach the internet-facing software they run. This is our inference from GTIG's statistics, not a claim in either report.
+
+\textbf{4. The attacker's tooling is also an exposed asset.} Both cases became visible because infrastructure was exposed: a Cairn instance with no authentication, and a staging server. Amazon notes that the operator's whole operational history was visible, including prompts. For anyone who runs agentic offensive tooling for legitimate work, the lesson is plain: the prompts, project configurations and outputs of such a platform are sensitive, and the platform should not be reachable without authentication. Our earlier paper on design failures in autonomous security agents~\cite{wtad} covers a related ground from the builder's side.
+
+\section{What the sources do not establish}
+
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item The Amazon report does not name the affected application and does not give a vulnerability identifier. Secondary coverage names a product and a CVE number; we could not confirm either against a primary advisory and do not use them.
+\item The ``first time'' is GTIG's claim about what GTIG observed. It is not a statement about the world.
+\item Neither report gives a success rate for these frameworks. Amazon describes three operations out of a campaign it says included several; GTIG gives no figures for \texttt{exploit\_agent}.
+\item Attribution is stated with moderate confidence by Amazon, on prompts, timestamps and targeting. We take no position on it.
+\item The ``simple goal'' did not mean no human: in a later session the operator stepped in and supplied a proxy to a second network.
+\item Amazon mentions another actor using Cairn against online retailers, citing a report by a third party. We did not read it.
+\end{itemize}
+
+\section{What follows for a defender}
+
+The first point is Amazon's own recommendation, paraphrased: prioritize high-confidence detections that trigger automated response, with humans overseeing outcomes instead of reviewing each action. The others are our inference.
+
+\begin{enumerate}\setlength{\itemsep}{0pt}
+\item Automate the response to the loud, high-confidence class of activity. Sequential sweeps of known techniques and large credential sprays against a single service are the pattern both reports describe.
+\item Track time from patch publication to deployment for internet-facing software, not only the count of open findings.
+\item Assume the noise is temporary. Detection that depends on an agent being clumsy has a shelf life.
+\item Protect your own agentic tooling as you would a credential store.
+\end{enumerate}
+
+\section{Method}
+
+Reading of two primary publications: GTIG~\cite{gtig} and Amazon Threat Intelligence~\cite{aws}, retrieved 3 December 2026. Every figure in sections 2 and 3 comes from those pages. No client data and no data from NullGhost or KIRUX is included. Some statements, marked as our inference, are ours.
+
+\begin{thebibliography}{9}
+\bibitem{gtig} Google Threat Intelligence Group. \emph{GTIG AI Threat Tracker: Agentic Threat Activity Crosses a Significant Threshold}. Google Cloud Blog, 16 November 2026. \url{https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold}
+\bibitem{aws} Amazon Threat Intelligence. \emph{Chinese-nexus actor's Cairn AI agents found a zero-day on their own}. AWS Security Blog, 20 November 2026. \url{https://aws.amazon.com/blogs/security/chinese-nexus-actors-cairn-ai-agents-found-a-zero-day-on-their-own/}
+\bibitem{wtad} Martínez, R. \emph{When the Agent Decides: ten design failures in autonomous AI agents for offensive security}. NullGhost Research, 2026. \url{https://github.com/nullghost-io/when-the-agent-decides}
+\end{thebibliography}
+
+\end{document}
